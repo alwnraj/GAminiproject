@@ -1,0 +1,13 @@
+# Local course documents and supplied starter code
+*.pdf
+GUI_GA_niching/
+Niching_GA*.ipynb
+
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+.DS_Store

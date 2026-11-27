@@ -1,0 +1,52 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Genetic Algorithms for Multimodal Optimization}
+\author{Team member 1 \and Team member 2}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+Multimodal optimization seeks solutions near multiple optima of an objective function. A genetic algorithm (GA) can converge to a small portion of the search space, potentially losing other peaks. This project will compare a standard GA with at least two niching methods on the M1 and M4 benchmark functions.
+
+\section{Benchmark Problems}
+The experiments maximize the following functions over $x\in[0,1]$:
+\begin{align}
+ M_1(x) &= \sin^6(5\pi x), \\
+ M_4(x) &= e^{-2\ln(2)((x-0.08)/0.854)^2}
+           \sin^6\!\left(5\pi(x^{0.75}-0.05)\right).
+\end{align}
+M1 has five equal-height peaks; M4 has peaks of different heights. These definitions follow the supplied sample report and should be checked against the benchmark reference before the experiments.
+
+\section{Methods}
+\subsection{Standard Genetic Algorithm}
+Describe the representation, population initialization, selection, crossover, mutation, and replacement. Add pseudocode after selecting and checking the implementation.
+
+\subsection{Niching Methods}
+Two methods will be selected and documented here. Fitness sharing and deterministic crowding are candidates illustrated in the sample report. Include equations, pseudocode, and citations for the methods used.
+
+\section{Experimental Protocol}
+For each benchmark and method, vary the crossover probability $P_c$ and mutation probability $P_m$, using at least two values for each. Repeat each configuration at least 10 times. Specify the parameter values, population size, generations, seeds, implementation, and definition of a retained peak before running the experiments.
+
+Record maximum, average, and minimum population fitness by generation. Record peak survival and the initial and final populations. State the criterion used to select the best experiment for each method.
+
+\section{Results and Analysis}
+Present averaged results across runs, including fitness curves and peak-survival comparisons. Compare the effects of the method and operator probabilities on both benchmarks. Include initial and final populations over each function landscape for the selected runs. No experimental results are available yet.
+
+\section{Conclusion}
+Summarize the findings, limitations, and possible improvements after the experiments are complete.
+
+\begin{thebibliography}{9}
+\bibitem{singh2006} G. Singh and K. Deb, ``Comparison of Multi-Modal Optimization Algorithms Based on Evolutionary Algorithms,'' in \emph{Proceedings of GECCO}, 2006.
+\bibitem{mahfoud1995} S. W. Mahfoud, ``A Comparison of Parallel and Sequential Niching Methods,'' in \emph{Proceedings of the Sixth International Conference on Genetic Algorithms}, 1995, pp. 136--143.
+\end{thebibliography}
+
+\appendix
+\section{Additional Results}
+Place supplementary plots, tables, and code details here as needed.
+\end{document}
