@@ -2,6 +2,7 @@
 *.pdf
 GUI_GA_niching/
 Niching_GA*.ipynb
+PROJECT_RESOURCES.md
 
 # LaTeX build files
 *.aux
