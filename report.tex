@@ -5,41 +5,77 @@
 \usepackage{hyperref}
 
 \title{Genetic Algorithms for Multimodal Optimization}
-\author{Team member 1 \and Team member 2}
+\author{Alwin Rajkumar \and Abby Nguyen}
 \date{\today}
 
 \begin{document}
 \maketitle
 
 \section{Introduction}
-Multimodal optimization seeks solutions near multiple optima of an objective function. A genetic algorithm (GA) can converge to a small portion of the search space, potentially losing other peaks. This project will compare a standard GA with at least two niching methods on the M1 and M4 benchmark functions.
+Multimodal optimization seeks solutions near multiple optima of an objective function. A genetic algorithm (GA) can converge to a small portion of the search space, potentially losing other peaks. This project uses Python to compare a standard GA with fitness sharing and deterministic crowding on the M1 and M4 benchmark functions. The objective is to assess both fitness and the preservation of solutions near distinct peaks.
 
 \section{Benchmark Problems}
-The experiments maximize the following functions over $x\in[0,1]$:
+The experiments maximize the following benchmark functions from Mahfoud~\cite{mahfoud1995} over $x\in[0,1]$:
 \begin{align}
  M_1(x) &= \sin^6(5\pi x), \\
  M_4(x) &= e^{-2\ln(2)((x-0.08)/0.854)^2}
            \sin^6\!\left(5\pi(x^{0.75}-0.05)\right).
 \end{align}
-M1 has five equal-height peaks; M4 has peaks of different heights. These definitions follow the supplied sample report and should be checked against the benchmark reference before the experiments.
+M1 has five equal-height peaks; M4 has peaks of different heights.
 
 \section{Methods}
 \subsection{Standard Genetic Algorithm}
-Describe the representation, population initialization, selection, crossover, mutation, and replacement. Add pseudocode after selecting and checking the implementation.
+Each individual is a 10-bit unsigned integer $b$ decoded as $x=b/(2^{10}-1)$. The initial bits are sampled uniformly. Each generation uses roulette-wheel selection with replacement, one-point crossover with probability $P_c$ per pair, and independent bit-flip mutation with probability $P_m$ per bit. The children replace the entire population, without elitism. If all selection fitness values are zero, parents are selected uniformly.
 
-\subsection{Niching Methods}
-Two methods will be selected and documented here. Fitness sharing and deterministic crowding are candidates illustrated in the sample report. Include equations, pseudocode, and citations for the methods used.
+\noindent\textbf{Pseudocode:}
+\begin{enumerate}
+  \item Initialize a random population; evaluate and record raw fitness.
+  \item Select parents using probabilities proportional to raw fitness.
+  \item For each pair, optionally cross over; mutate each child's bits.
+  \item Replace the population with the children; evaluate and record fitness.
+  \item Repeat steps 2--4 for the specified number of generations.
+\end{enumerate}
+
+\subsection{Fitness Sharing}
+Fitness sharing reduces the selection fitness of individuals in densely populated regions, encouraging the population to occupy multiple niches~\cite{singh2006}. For decoded positions $x_i$ and raw fitness $f_i$, the shared fitness is
+\begin{align}
+ f_i^{\mathrm{shared}} &= \frac{f_i}{\sum_{j=1}^{N} sh(|x_i-x_j|)}, \\
+ sh(d) &= \begin{cases}1-(d/\sigma)^{\alpha},& d<\sigma,\\0,& d\geq\sigma.\end{cases}
+\end{align}
+The implementation uses phenotypic distance, $\sigma=0.1$, and $\alpha=1$. It includes each individual in its own niche count. The algorithm follows the standard GA pseudocode, except that step 2 uses shared fitness for parent selection; all reported fitness statistics use raw fitness.
+
+\subsection{Deterministic Crowding}
+Deterministic crowding pairs offspring with similar parents and lets each offspring compete with its paired parent for survival~\cite{mahfoud1995}. Document the pairing, replacement, and pseudocode after verifying the implementation.
 
 \section{Experimental Protocol}
-For each benchmark and method, vary the crossover probability $P_c$ and mutation probability $P_m$, using at least two values for each. Repeat each configuration at least 10 times. Specify the parameter values, population size, generations, seeds, implementation, and definition of a retained peak before running the experiments.
+The Python implementation adapts operators from the supplied example notebook. The planned experiment uses 50 individuals and 200 generations for each benchmark and method. It tests all combinations of $P_c\in\{0.5,0.9\}$ and $P_m\in\{0.01,0.05\}$, with 10 runs using seeds 0--9 per configuration. The same seed produces the same initial population across methods and parameter settings. M1 runs for the standard GA and sharing have been completed; deterministic crowding and the complete comparison remain to be implemented.
 
-Record maximum, average, and minimum population fitness by generation. Record peak survival and the initial and final populations. State the criterion used to select the best experiment for each method.
+Maximum, average, and minimum raw population fitness are recorded for generation 0 and each subsequent generation, then averaged across runs. Peak survival and initial and final population plots remain to be completed. The proposed criterion for a retained peak is an individual within 0.01 of a known peak. Select the run with the most retained peaks, breaking ties by final maximum fitness and then the lowest seed.
 
 \section{Results and Analysis}
-Present averaged results across runs, including fitness curves and peak-survival comparisons. Compare the effects of the method and operator probabilities on both benchmarks. Include initial and final populations over each function landscape for the selected runs. No experimental results are available yet.
+Table~\ref{tab:m1} summarizes the preliminary M1 runs. Each entry is the average across 10 final populations, rather than the result of one selected run. Increasing $P_m$ from 0.01 to 0.05 lowered final mean fitness for both completed methods at both crossover rates. Sharing also had lower final mean fitness than the standard GA for each tested setting, while mean final maximum fitness remained above 0.996 for every setting. These fitness statistics do not establish how many peaks survived; that comparison requires the pending peak counts.
+
+\begin{table}[ht]
+\centering
+\caption{Preliminary M1 raw fitness at generation 200, averaged over 10 runs.}
+\label{tab:m1}
+\begin{tabular}{lccrrr}
+Method & $P_c$ & $P_m$ & $F_{\max}$ & $F_{\mathrm{avg}}$ & $F_{\min}$ \\
+\hline
+Standard & 0.5 & 0.01 & 0.9995 & 0.9236 & 0.0875 \\
+Standard & 0.5 & 0.05 & 0.9993 & 0.7085 & 0.0001 \\
+Standard & 0.9 & 0.01 & 0.9966 & 0.9314 & 0.1347 \\
+Standard & 0.9 & 0.05 & 0.9996 & 0.7698 & 0.0008 \\
+Sharing & 0.5 & 0.01 & 0.9992 & 0.7822 & 0.0000 \\
+Sharing & 0.5 & 0.05 & 0.9994 & 0.6048 & 0.0076 \\
+Sharing & 0.9 & 0.01 & 0.9997 & 0.6816 & 0.0016 \\
+Sharing & 0.9 & 0.05 & 0.9984 & 0.5936 & 0.0000 \\
+\end{tabular}
+\end{table}
+
+The full comparison, including deterministic crowding, peak-survival measurements, M4, and population landscape plots, remains to be completed before drawing overall conclusions.
 
 \section{Conclusion}
-Summarize the findings, limitations, and possible improvements after the experiments are complete.
 
 \begin{thebibliography}{9}
 \bibitem{singh2006} G. Singh and K. Deb, ``Comparison of Multi-Modal Optimization Algorithms Based on Evolutionary Algorithms,'' in \emph{Proceedings of GECCO}, 2006.
@@ -48,5 +84,4 @@ Summarize the findings, limitations, and possible improvements after the experim
 
 \appendix
 \section{Additional Results}
-Place supplementary plots, tables, and code details here as needed.
 \end{document}
