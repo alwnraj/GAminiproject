@@ -35,6 +35,30 @@ class GeneticAlgorithmTests(unittest.TestCase):
         self.assertAlmostEqual(sharing["fitness_mean"][-1], fitness.mean())
         self.assertAlmostEqual(sharing["fitness_max"][-1], fitness.max())
 
+    def test_peak_count(self):
+        for benchmark in ('M1', 'M4'):
+            peaks = peak_locations(benchmark)
+            self.assertEqual(len(peaks), 5)
+            self.assertEqual(peak_occupancy(peaks, benchmark).sum(), 5)
+            self.assertEqual(peak_occupancy(np.repeat(peaks[0], 50), benchmark).sum(), 1)
+        self.assertEqual(peak_occupancy(np.array([0.0]), 'M1').sum(), 0)
+
+    def test_crowding_preserves_order_statistics(self):
+        for benchmark in ('M1', 'M4'):
+            r = run_ga(benchmark, 'crowding', .9, .05, 7, generations=50)
+            repeat = run_ga(benchmark, 'crowding', .9, .05, 7, generations=50)
+            np.testing.assert_array_equal(r['final_population'], repeat['final_population'])
+            np.testing.assert_array_equal(r['initial_population'], run_ga(benchmark, 'standard', .5, .01, 7, generations=0)['initial_population'])
+            for key in ('fitness_max', 'fitness_mean', 'fitness_min'):
+                self.assertTrue(np.all(np.diff(r[key]) >= -1e-12))
+            self.assertEqual(len(r['final_population']), 50)
+            self.assertEqual(r['peak_count'][-1], peak_occupancy(r['final_population'], benchmark).sum())
+
+    def test_crowding_no_variation(self):
+        rng = np.random.default_rng(4)
+        parents = rng.integers(0, 2, size=(50,10), dtype=np.uint8)
+        survivors = crowding_generation(parents, 'M1', 0, 0, rng)
+        np.testing.assert_array_equal(np.sort(decode(parents)), np.sort(decode(survivors)))
 
 if __name__ == "__main__":
     unittest.main()
