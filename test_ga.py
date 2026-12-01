@@ -4,7 +4,8 @@ import unittest
 
 import numpy as np
 
-from ga import benchmark_fitness, decode, make_children, run_ga, shared_fitness
+from ga import (benchmark_fitness, crowding_generation, decode, make_children,
+                peak_locations, peak_occupancy, run_ga, shared_fitness)
 
 
 class GeneticAlgorithmTests(unittest.TestCase):

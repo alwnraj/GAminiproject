@@ -1,10 +1,11 @@
-"""Standard genetic algorithm and fitness sharing for the M1/M4 project.
+"""Standard genetic algorithm, fitness sharing and deterministic crowding for M1/M4.
 
 The representation and operators are adapted from the supplied example
 notebook. Individuals are 10-bit unsigned integers mapped onto [0, 1].
 """
 
 import numpy as np
+from functools import lru_cache
 
 
 BIT_LENGTH = 10
@@ -50,9 +51,36 @@ def make_children(parents, crossover_rate, mutation_rate, rng):
     return children
 
 
+@lru_cache(maxsize=2)
+def peak_locations(benchmark):
+    x = np.linspace(0, 1, 100001)
+    y = benchmark_fitness(x, benchmark)
+    return x[1:-1][(y[1:-1] > y[:-2]) & (y[1:-1] >= y[2:])]
+
+
+def peak_occupancy(points, benchmark, tolerance=0.01):
+    return (np.abs(np.asarray(points)[:, None] - peak_locations(benchmark)[None, :]) <= tolerance).any(axis=0)
+
+
+def crowding_generation(population, benchmark, crossover_rate, mutation_rate, rng):
+    """Random pairing, minimum phenotypic-distance matching, local survival."""
+    parents = population[rng.permutation(len(population))]
+    children = make_children(parents, crossover_rate, mutation_rate, rng)
+    px = decode(parents).reshape(-1, 2)
+    cx = decode(children).reshape(-1, 2)
+    direct = np.abs(px - cx).sum(axis=1)
+    crossed = np.abs(px - cx[:, ::-1]).sum(axis=1)
+    pairs = children.reshape(-1, 2, BIT_LENGTH).copy()
+    swap = crossed < direct
+    pairs[swap] = pairs[swap, ::-1, :]
+    children = pairs.reshape(-1, BIT_LENGTH)
+    better = benchmark_fitness(decode(children), benchmark) > benchmark_fitness(decode(parents), benchmark)
+    return np.where(better[:, None], children, parents)
+
+
 def run_ga(benchmark, method, crossover_rate, mutation_rate, seed,
            population_size=50, generations=200):
-    """Run a standard GA or a GA using fitness sharing.
+    """Run standard GA, fitness sharing, or deterministic crowding.
 
     Roulette selection uses raw fitness for the standard GA and shared fitness
     for sharing. Both use generational replacement without elitism. Returned
@@ -60,8 +88,8 @@ def run_ga(benchmark, method, crossover_rate, mutation_rate, seed,
     """
     if benchmark not in ("M1", "M4"):
         raise ValueError("benchmark must be 'M1' or 'M4'")
-    if method not in ("standard", "sharing"):
-        raise ValueError("method must be 'standard' or 'sharing'")
+    if method not in ("standard", "sharing", "crowding"):
+        raise ValueError("method must be standard, sharing, or crowding")
     if not (0 <= crossover_rate <= 1 and 0 <= mutation_rate <= 1):
         raise ValueError("crossover and mutation rates must be in [0, 1]")
     if population_size < 2 or population_size % 2:
@@ -77,14 +105,20 @@ def run_ga(benchmark, method, crossover_rate, mutation_rate, seed,
     initial_population = decode(population)
     history = {"fitness_min": [], "fitness_mean": [], "fitness_max": []}
 
+    occupancy = []
     for generation in range(generations + 1):
         points = decode(population)
         fitness = benchmark_fitness(points, benchmark)
         history["fitness_min"].append(float(fitness.min()))
         history["fitness_mean"].append(float(fitness.mean()))
         history["fitness_max"].append(float(fitness.max()))
+        occupancy.append(peak_occupancy(points, benchmark))
         if generation == generations:
             break
+
+        if method == "crowding":
+            population = crowding_generation(population, benchmark, crossover_rate, mutation_rate, rng)
+            continue
 
         selection_fitness = (shared_fitness(points, fitness)
                              if method == "sharing" else fitness)
@@ -97,6 +131,8 @@ def run_ga(benchmark, method, crossover_rate, mutation_rate, seed,
 
     return {
         **{name: np.asarray(values) for name, values in history.items()},
+        "peak_occupancy": np.asarray(occupancy),
+        "peak_count": np.sum(occupancy, axis=1),
         "initial_population": initial_population,
         "final_population": points,
         "settings": {
